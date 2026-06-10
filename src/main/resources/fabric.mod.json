@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "eshop-parser",
+  "version": "${version}",
+  "name": "EconomyShopGUI Parser",
+  "description": "Parse les prix depuis les menus EconomyShopGUI.",
+  "authors": ["Toi"],
+  "contact": {},
+  "license": "MIT",
+  "icon": "assets/eshop-parser/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.example.eshopparser.EShopParser"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.2",
+    "minecraft": "~1.21",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
