@@ -41,41 +41,57 @@ public class EShopParser implements ClientModInitializer {
     private static final Map<String, JsonObject> database = new HashMap<>();
 
     private static KeyBinding parseKeyBinding;
+    
+    // Security variable for raw GLFW detection (prevents key spamming)
+    private static boolean wasKeyPressedLastTick = false;
 
     @Override
     public void onInitializeClient() {
         LOGGER.info("[EShopParser] Initialisation du mod client...");
 
         parseKeyBinding = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-                "key.eshop-parser.parse",
+                "Parse the opened shop page",
                 InputUtil.Type.KEYSYM,
                 GLFW.GLFW_KEY_O,
-                "category.eshop-parser"
+                "Eshop-parser"
         ));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            while (parseKeyBinding.wasPressed()) {
-                LOGGER.info("[EShopParser] Touche de parsing enfoncée.");
+            if (client.player == null || client.getWindow() == null) return;
 
-                if (client.player != null) {
-                    client.player.sendMessage(
-                        Text.literal("[EShopParser] Analyse lancée...").formatted(Formatting.GOLD),
-                        false
-                    );
-                }
+            // 1. Getting the configured key (even if modified in options)
+            int boundKeyCode = KeyBindingHelper.getBoundKeyOf(parseKeyBinding).getCode();
+            
+            // Prevents error if kebinding is empty
+            if (boundKeyCode == InputUtil.UNKNOWN_KEY.getCode()) return;
+            
+            long windowHandle = client.getWindow().getHandle();
+
+            // 2. Raw GLFW detection (prevents interception by minecraft screen system)
+            boolean isPressedNow = InputUtil.isKeyPressed(windowHandle, boundKeyCode);
+
+            // 3. Triggers only when key is pressed
+            if (isPressedNow && !wasKeyPressedLastTick) {
+                LOGGER.info("[EShopParser] Touche de parsing enfoncée (Signal brut GLFW).");
+
+                client.player.sendMessage(
+                    Text.literal("[EShopParser] Analyse lancée...").formatted(Formatting.GOLD),
+                    false
+                );
 
                 try {
                     executeParsing(client);
                 } catch (Exception e) {
                     LOGGER.error("[EShopParser] Erreur critique imprévue lors du parsing : ", e);
-                    if (client.player != null) {
-                        client.player.sendMessage(
-                            Text.literal("[EShopParser] Erreur critique : " + e.getMessage()).formatted(Formatting.RED),
-                            false
-                        );
-                    }
+                    client.player.sendMessage(
+                        Text.literal("[EShopParser] Erreur critique : " + e.getMessage()).formatted(Formatting.RED),
+                        false
+                    );
                 }
             }
+
+            // 4. Saves the current state for next tick
+            wasKeyPressedLastTick = isPressedNow;
         });
     }
 
